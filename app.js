@@ -1,7 +1,7 @@
 /* AUBE — données, fiches des îles, chronos, prochaine action, sauvegarde */
 {
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const KEY='aube.v1';
 
 /* ================= données ================= */
