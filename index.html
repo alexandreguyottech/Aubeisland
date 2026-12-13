@@ -17,7 +17,7 @@
 <style>
 :root{--ink:#fff;--mu:rgba(235,240,248,.68);--glass:#1b1f26;--panel:#171b21;--card:#21262e;--line:rgba(255,255,255,.07);--sil:#fff;--blur:none;--hl:inset 0 0 0 1px rgba(255,255,255,.07);--sheen:linear-gradient(transparent,transparent);--on:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.08));--onT:#fff;--onH:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.25);--ok:#7fd6a4;--gl:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.04));--glh:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.1),0 4px 14px rgba(0,0,0,.22);--bad:#ec8a74;--ui:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#0b1118}
 body{font:500 15px/1.4 var(--ui);color:var(--ink);background:#0b1118;-webkit-user-select:none;user-select:none;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:disabled{cursor:default}
@@ -150,6 +150,8 @@ svg.curve{width:100%;height:auto;display:block}
 <style>
 #toast{position:fixed;z-index:9;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;transition:.35s;background:var(--sheen),var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:999px;padding:12px 20px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 0 0 1px var(--line);pointer-events:none}
 #toast.on{transform:translate(-50%,0);opacity:1}
+#home{position:fixed;z-index:7;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font-weight:700;font-size:14px;gap:8px;padding:6px 16px 6px 12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .3s,transform .3s}
+#home.on{opacity:1;transform:none;pointer-events:auto}
 #toast{box-shadow:var(--hl),0 8px 24px rgba(0,0,0,.3)}
 #turn{display:none;position:fixed;inset:0;z-index:20;background:#14181d;place-items:center;text-align:center;padding:30px;font-size:19px;font-weight:700}
 #turn p{color:var(--mu);font-size:15px;font-weight:500;margin-top:8px}
@@ -157,6 +159,7 @@ svg.curve{width:100%;height:auto;display:block}
 .pwa-p #turn{display:grid}
 @media (max-width:760px){#panel{width:calc(100vw - 28px)}}
 </style>
+<button class="pill" id="home" aria-label="Revenir à la vue de départ"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M6 9.8V20h12V9.8"/></svg>Vue de départ</button>
 <div id="toast"></div>
 <div id="turn"><div><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#d9dee5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3.5c2-1 5-1 7 .5M15 2.5l.5 1.6-1.6.4"/></svg><div style="margin-top:14px">Tourne l’iPad à l’horizontale</div><p>Aube est faite pour le mode paysage.</p></div></div>
 <input type="file" id="file" accept="application/json,.json" hidden>

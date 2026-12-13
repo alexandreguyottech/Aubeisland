@@ -1,7 +1,7 @@
 /* AUBE 2 — calendrier, objectifs du jour à cocher, soirée (pas, calories, séance), semaine du dimanche, argent, sauvegarde */
 {
 'use strict';
-const VERSION='2.5.0',KEY='aube.v1';
+const VERSION='2.7.0',KEY='aube.v1';
 
 /* ================= données ================= */
 const DEF=()=>({v:2,days:{},obj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},finObj:0,cat:'travail'});
@@ -43,7 +43,7 @@ const canCheck=k=>k<=dk();
 function toggle(k,id){if(!canCheck(k))return;
  if(id==='seance'){day(k).seance=!peek(k).seance;if(k===dk()&&peek(k).seance){toast('Armure allumée jusqu’à minuit');W.goRoom('sport')}}
  else{const o=(S.obj[k]||[]).find(o=>o.id===id);if(!o)return;if(o.goal!=null){const it=items(k).find(i=>i.id===id),v=it.done?0:o.goal;if(isPas(o))day(k).pas=v;else o.val=v;o.done=!it.done}else o.done=!o.done;if(o.done&&k===dk())W.goRoom((CATS[o.c]||CATS.travail).isl)}
- save();refresh();const p=prog(k);if(p.n&&p.d===p.n&&k===dk())toast('Tous les objectifs du jour sont faits')}
+ save();refresh();if(k===dk())checkObjVoice();const p=prog(k);if(p.n&&p.d===p.n&&k===dk())toast('Tous les objectifs du jour sont faits')}
 function measure(t){const m=t.match(/(\d[\d\s.,]*\d|\d)\s*(.*)$/);if(!m)return null;const lead=/^\s*\d/.test(t);let n=m[1].replace(/\s/g,'');
  n=/^\d{1,3}(\.\d{3})+$/.test(n)?n.replace(/\./g,''):n.replace(',','.');const g=parseFloat(n);return g>0?{goal:g,unit:m[2].trim(),lead}:null}
 const isPas=o=>/^pas\b/i.test(o.unit||'');
@@ -174,7 +174,9 @@ plan(){const m=parse(new Date().getDay()===0?nextMon():dk(monday())),ks=weekOf(m
 coffre(){const m=mPeek();$('pt').innerHTML=`Argent du mois<small>${esc(fDate(new Date(),{month:'long',year:'numeric'}))}</small>`;
  return`<div class="card">${field('Revenus','rev',m.rev,{ph:'2 000'})}${field('Charges','ch',m.ch,{ph:'1 200'})}</div>
  <div class="card"><h3>Restant</h3><div class="big" data-h="rest"></div></div>`},
-reglages(){$('pt').innerHTML=`Réglages<small>Sauvegarde</small>`;return`<button class="btn" data-a="goPlan">← Retour à la semaine</button>
+reglages(){$('pt').innerHTML=`Réglages<small>Voix et sauvegarde</small>`;return`<button class="btn" data-a="goPlan">← Retour à la semaine</button>
+ <div class="card"><h3>Voix</h3><div class="f"><label>Voix d’accueil</label><div class="seg" style="width:170px"><button data-a="son:1" class="${S.son!==false?'on':''}">Activée</button><button data-a="son:0" class="${S.son===false?'on':''}">Coupée</button></div></div>
+  ${[...VOIX.jour,...VOIX.soir,VOIX.obj].map(([f,l])=>`<div class="it2"><span class="l">${esc(l)}</span><button data-a="play:${f}">Écouter</button></div>`).join('')}</div>
  <div class="card"><h3>Sauvegarde</h3><p class="note">Tes données restent sur cet iPad. Exporte une sauvegarde chaque dimanche et garde-la dans Fichiers.</p>
   <div class="btns"><button class="btn" data-a="export">Exporter</button><button class="btn" data-a="import">Importer</button></div><button class="btn" data-a="copyData">Copier la sauvegarde</button><div id="imp"></div></div>
  <p class="note" style="text-align:center">Aube ${VERSION} · hors ligne</p>`}};
@@ -231,7 +233,7 @@ function curve(){const W8=weights().slice(-60),o=S.poidsObj;if(W8.length<2)retur
 $('pb').addEventListener('input',e=>{const el=e.target;
  if(el.dataset.m){const o=(S.obj[sel]||[]).find(o=>o.id===el.dataset.m);if(!o)return;const v=num(el.value)||0;if(isPas(o))day(sel).pas=v;else o.val=v;o.done=v>=o.goal;save();
   const it=items(sel).find(i=>i.id===o.id),row=el.closest('.ob'),b=row.querySelector('.mb i');row.classList.toggle('done',it.done);row.querySelector('.chk').classList.toggle('on',it.done);b.style.width=it.pct*100+'%';b.style.background=pcol(it.pct);
-  mapState();top();cal();const pf=$('f-pas');if(pf&&isPas(o)&&pf!==el)pf.value=v||'';updProg();return}
+  mapState();top();cal();if(sel===dk())checkObjVoice();const pf=$('f-pas');if(pf&&isPas(o)&&pf!==el)pf.value=v||'';updProg();return}
  const f=el.dataset.f;if(!f)return;const v=el.value;
  if(f==='pas'||f==='mange')day(sel)[f]=num(v);
  else if(f==='poids')day(cur==='plan'?dk():sel).poids=num(v);
@@ -268,6 +270,8 @@ $('pb').addEventListener('click',e=>{const tp=e.target.closest('[data-tip]');if(
   case'idel':{const m=month();m.items=m.items.filter(i=>i.id!==x);break}
   case'report':{month().debut=Math.round(money(mk(addD(new Date(new Date().getFullYear(),new Date().getMonth(),1),-1))).est);break}
   case'goSet':open('reglages');return;
+  case'son':S.son=x==='1';break;
+  case'play':say(x,true);return;
   case'goPlan':open('plan');return;
   case'export':exportData();return;
   case'copyData':copyData();return;
@@ -275,6 +279,16 @@ $('pb').addEventListener('click',e=>{const tp=e.target.closest('[data-tip]');if(
   case'doImport':doImport();return;
   case'cancelImport':pending=null;$('imp').innerHTML='';return}
  save();refresh()});
+
+/* ================= voix ================= */
+const VOIX={jour:[['voix-bonjour-1.mp3','Bonjour Monsieur, bienvenue chez vous'],['voix-bonjour-2.mp3','Bonjour Monsieur Guyot'],['voix-bonjour-3.mp3','Bonjour Monsieur']],
+ soir:[['voix-bonsoir-1.mp3','Bonsoir Monsieur'],['voix-bonsoir-2.mp3','Bonsoir Monsieur Guyot'],['voix-bonsoir-3.mp3','Bonsoir Monsieur, j’espère que la journée s’est bien passée']],
+ obj:['voix-objectifs.mp3','Vos objectifs ont bien avancé aujourd’hui, Monsieur']};
+let player=null,armed=true,hiddenAt=0;
+function say(f,force){if(S.son===false&&!force)return;try{if(player)player.pause();player=new Audio(f);player.play().catch(()=>{})}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(!armed)return;armed=false;const h=new Date().getHours(),L=(h>=18||h<4)?VOIX.soir:VOIX.jour;say(L[Math.floor(Math.random()*L.length)][0])},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(Date.now()-hiddenAt>5*6e4)armed=true});
+function checkObjVoice(){const k=dk();if(S.saidObj===k)return;if(items(k).filter(i=>i.done).length>=2){S.saidObj=k;save();setTimeout(()=>say(VOIX.obj[0]),armed?2200:250)}}
 
 /* ================= sauvegarde ================= */
 const fname=()=>`aube-sauvegarde-${dk()}.json`;
@@ -294,6 +308,9 @@ let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on'
 function refresh(){mapState();top();cal();labels();if(cur)render()}
 W.onArrive=()=>{};W.onMove=()=>{};W.onTap=k=>{addOpen=null;open(MAPTAB[k]||'place')};
 W.onEmpty=()=>{if(cur){addOpen=null;closePanel()}};
+W.onCam=()=>$('home').classList.toggle('on',W.camMoved());
+$('home').onclick=()=>W.resetCam();
+W.onLight=(bottom,topc)=>{document.documentElement.style.background=bottom;document.body.style.background=bottom;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bottom};
 const LBL={place:'Ma journée',bureau:'Travail',sport:'Sport',biblio:'Apprendre',cuisine:'Poids',maison:'Perso',coffre:'Argent'};
 function labels(){return;const box=$('lbl');if(!box.children.length)box.innerHTML=Object.keys(LBL).map(k=>`<button class="lb" data-k="${k}">${LBL[k]}</button>`).join('');
  for(const b of box.children){const[x,y]=W.labelAnchor(b.dataset.k);b.style.left=x+'px';b.style.top=y+'px';b.classList.toggle('lit',!!W.state.gold[b.dataset.k])}}
