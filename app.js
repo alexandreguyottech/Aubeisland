@@ -1,7 +1,7 @@
 /* AUBE 3 — Objectifs (jour / semaine), Sport et poids, Coffre, Ma semaine. Thème Ivoire le jour, Graphite la nuit. */
 {
 'use strict';
-const VERSION='3.0.1',KEY='aube.v1';
+const VERSION='3.0.2',KEY='aube.v1';
 
 /* ================= données ================= */
 const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail'});
@@ -129,7 +129,7 @@ function place(){const tb=document.querySelector('.top').getBoundingClientRect()
 $('ph').addEventListener('click',e=>{if(e.target.closest('[data-a=new]'))openSheet({day:sel})});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;go(b.dataset.tab)});
 let lastView=null;
-function render(){if(!cur)return;$('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${cur===k?' on':''}" data-tab="${k}">${l}</button>`).join('');
+function render(){if(!cur)return;$('tabs').style.display=cur==='reglages'?'none':'';$('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${cur===k?' on':''}" data-tab="${k}">${l}</button>`).join('');
  const st=lastView===cur?$('pb').scrollTop:0;lastView=cur;const[h,b]=V[cur]();$('ph').innerHTML=h;$('pb').innerHTML=b;$('pb').scrollTop=st;outputs()}
 const when=k=>{const td=dk();return k===td?'Aujourd’hui':k===dk(addD(new Date(),-1))?'Hier':k===dk(addD(new Date(),1))?'Demain':''};
 const ring=p=>{const s=46,r=19,c=2*Math.PI*r;return`<svg width="${s}" height="${s}" aria-hidden="true"><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--bar)" stroke-width="4"/><circle cx="23" cy="23" r="${r}" fill="none" stroke="${pcol(p)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 23 23)" style="transition:stroke-dasharray .6s"/><text x="23" y="24" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="600" fill="currentColor">${Math.round(p*100)}%</text></svg>`};
@@ -168,7 +168,7 @@ coffre(){const m=mPeek(),L=[...m.items].reverse();
  <div>${L.length?L.map(i=>`<div class="ob"><span class="l">${esc(i.l||(i.t==='rev'?'Revenu':'Dépense'))}</span><b class="${i.t==='rev'?'pos':''}" style="font-weight:600;font-size:14.5px">${i.t==='rev'?'+':'−'}${fE(i.a)}</b><button class="x" data-a="idel:${i.id}" aria-label="Supprimer">${XI}</button></div>`).join(''):'<p class="empty">Ajoute tes revenus et tes dépenses du mois : le restant se calcule tout seul.</p>'}</div>`]},
 reglages(){return[`<h2>Réglages<small>Voix et sauvegarde</small></h2>`,
  `<div class="grp"><h4>Voix d’accueil</h4><div class="seg"><button data-a="son:1" class="${S.son!==false?'on':''}">Activée</button><button data-a="son:0" class="${S.son===false?'on':''}">Coupée</button></div>
-  ${[...VOIX.jour,...VOIX.soir,VOIX.obj].map(([f,l])=>`<div class="ob"><span class="l" style="font-size:13.5px">${esc(l)}</span><button class="pill" data-a="play:${f}">Écouter</button></div>`).join('')}</div>
+  <details class="dd"><summary>Écouter les phrases<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>${[...VOIX.jour,...VOIX.soir,VOIX.obj].map(([f,l])=>`<div class="ob"><span class="l" style="font-size:13.5px">${esc(l)}</span><button class="pill" data-a="play:${f}">Écouter</button></div>`).join('')}</details></div>
  <div class="grp"><h4>Sauvegarde</h4><p class="note">Tes données restent sur cet iPad. Exporte une sauvegarde chaque dimanche et garde-la dans Fichiers.</p>
   <div class="btns" style="margin-top:10px"><button data-a="export">Exporter</button><button data-a="import">Importer</button></div><div class="btns" style="margin-top:8px"><button data-a="copyData">Copier la sauvegarde</button></div><div id="imp"></div></div>
  <p class="note" style="text-align:center">Aube ${VERSION} · hors ligne</p>`]}};
@@ -243,18 +243,19 @@ $('pb').addEventListener('click',e=>{const tp=e.target.closest('[data-tip]');if(
 
 /* ================= feuille « nouvel objectif » ================= */
 let SH=null;
-function openSheet(ctx){SH={day:ctx.day||null,week:ctx.week||null,freq:ctx.freq||(ctx.week&&!ctx.day?'sem':'once'),n:1,c:S.cat||'travail',t:''};drawSheet();$('veil').classList.add('on');$('sheet').classList.add('on');setTimeout(()=>$('sName').focus(),250)}
+function openSheet(ctx){SH={day:ctx.day||null,week:ctx.week||null,freq:ctx.freq||(ctx.week&&!ctx.day?'sem':'once'),n:1,c:S.cat||'travail',t:'',days:[0,1,2,3,4,5,6]};drawSheet();$('veil').classList.add('on');$('sheet').classList.add('on');setTimeout(()=>$('sName').focus(),250)}
 function closeSheet(){SH=null;$('veil').classList.remove('on');$('sheet').classList.remove('on');document.activeElement&&document.activeElement.blur()}
-function sheetWhere(){if(SH.freq==='sem'){const m=SH.week?parse(SH.week):monday(parse(SH.day||dk()));return`semaine du ${fDate(m)}`}if(SH.freq==='jour')return'chaque jour jusqu’à dimanche';return cap(when(SH.day)||fDate(parse(SH.day),{weekday:'long',day:'numeric'}))}
+function sheetWhere(){if(SH.freq==='sem'){const m=SH.week?parse(SH.week):monday(parse(SH.day||dk()));return`semaine du ${fDate(m)}`}if(SH.freq==='jour'){const m=SH.week?parse(SH.week):monday(parse(SH.day||dk()));return`semaine du ${fDate(m)}`}return cap(when(SH.day)||fDate(parse(SH.day),{weekday:'long',day:'numeric'}))}
 function drawSheet(){const unit=SH.freq==='sem'?'fois dans la semaine':SH.freq==='jour'?'fois par jour':'fois dans la journée';
  $('sheet').innerHTML=`<h2>Nouvel objectif<small>${esc(sheetWhere())}</small></h2>
  <input id="sName" placeholder="Ex. Envoyer 3 candidatures, 10 000 pas…" autocomplete="off" enterkeyhint="done" value="${esc(SH.t)}">
  <div><div class="lbl">Quand ?</div><div class="seg">${[['once',SH.day?'Ce jour':'Un jour'],['jour','Chaque jour'],['sem','Par semaine']].map(([k,l])=>`<button data-s="freq:${k}" class="${SH.freq===k?'on':''}" ${k==='once'&&!SH.day?'disabled':''}>${l}</button>`).join('')}</div></div>
+ ${SH.freq==='jour'?`<div><div class="lbl">Quels jours ?</div><div class="chips dj">${[...'LMMJVSD'].map((l,i)=>`<button data-s="dd:${i}" class="${SH.days.includes(i)?'on':''}" aria-label="${['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][i]}">${l}</button>`).join('')}</div></div>`:''}
  <div><div class="lbl">Combien de fois ?</div><div class="step"><button data-s="n:-1" aria-label="Moins">−</button><b>${SH.n}</b><button data-s="n:1" aria-label="Plus">+</button><em>${unit}</em></div></div>
  <div><div class="lbl">Catégorie</div><div class="chips">${Object.entries(CATS).map(([k,v])=>`<button data-s="c:${k}" class="${SH.c===k?'on':''}">${v.n}</button>`).join('')}</div></div>
  <p class="prev" id="sPrev"></p>
  <div class="btns"><button data-s="cancel">Annuler</button><button class="p" data-s="ok">Ajouter</button></div>`;prevSheet()}
-function prevSheet(){const t=($('sName')&&$('sName').value.trim())||'…',f=SH.freq==='sem'?`${SH.n} fois par semaine`:SH.freq==='jour'?(SH.n>1?`${SH.n} fois par jour, chaque jour`:'chaque jour'):(SH.n>1?`${SH.n} fois ce jour`:'une fois');$('sPrev').textContent=`« ${t} » · ${f} · ${catOf(SH.c).n}`}
+function prevSheet(){const t=($('sName')&&$('sName').value.trim())||'…',dj=SH.days.length===7?'chaque jour':SH.days.length===5&&!SH.days.includes(5)&&!SH.days.includes(6)?'du lundi au vendredi':SH.days.map(i=>['lun','mar','mer','jeu','ven','sam','dim'][i]).join(', '),f=SH.freq==='sem'?`${SH.n} fois par semaine`:SH.freq==='jour'?(SH.n>1?`${SH.n} fois par jour, ${dj}`:dj):(SH.n>1?`${SH.n} fois ce jour`:'une fois');$('sPrev').textContent=`« ${t} » · ${f} · ${catOf(SH.c).n}`}
 $('sheet').addEventListener('input',e=>{if(e.target.id==='sName'){SH.t=e.target.value;prevSheet()}});
 $('sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sName'){e.preventDefault();$('sheet').querySelector('[data-s=ok]').click()}});
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;const[a,x]=b.dataset.s.split(':');
@@ -262,12 +263,13 @@ $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
  if(a==='freq'){SH.freq=x;SH.n=x==='sem'?Math.max(SH.n,1):SH.n}
  else if(a==='n')SH.n=Math.max(1,Math.min(20,SH.n+(+x)));
  else if(a==='c'){SH.c=x;S.cat=x}
+ else if(a==='dd'){const i=+x;SH.days=SH.days.includes(i)?SH.days.filter(d=>d!==i):[...SH.days,i].sort();if(!SH.days.length)SH.days=[i]}
  else if(a==='ok'){const t=$('sName').value.trim();if(!t){toast('Écris ton objectif');$('sName').focus();return}addFromSheet(t);closeSheet();save();refresh();return}
  drawSheet()});
 $('veil').addEventListener('click',closeSheet);
 function addFromSheet(t){const c=SH.c;
  if(SH.freq==='sem'){const w=SH.week||wkOf(SH.day||dk());(S.wobj[w]||(S.wobj[w]=[])).push({id:uid(),t,c,goal:SH.n,days:[]});toast('Objectif de la semaine ajouté');return}
- if(SH.freq==='jour'){const base=SH.day||dk(),ks=weekOf(monday(parse(SH.week||base))).filter(k=>k>=base&&k>=dk()||(SH.week&&k>=dk()));const L=ks.length?ks:[base];L.forEach(k=>(S.obj[k]||(S.obj[k]=[])).push(mkDay(t,c,SH.n)));toast(`Ajouté sur ${L.length} jour${L.length>1?'s':''}`);return}
+ if(SH.freq==='jour'){const base=SH.day||dk(),ks=weekOf(monday(parse(SH.week||base))).filter((k,i)=>SH.days.includes(i)&&k>=dk()&&(SH.week?true:k>=base));if(!ks.length){toast('Aucun de ces jours n’est à venir cette semaine');return}const L=ks;L.forEach(k=>(S.obj[k]||(S.obj[k]=[])).push(mkDay(t,c,SH.n)));toast(`Ajouté sur ${L.length} jour${L.length>1?'s':''}`);return}
  (S.obj[SH.day]||(S.obj[SH.day]=[])).push(mkDay(t,c,SH.n));toast('Objectif ajouté')}
 
 /* ================= Ma semaine ================= */
@@ -280,7 +282,7 @@ function drawWeek(){const m=parse(wWeek),ks=weekOf(m),td=dk(),W7=S.wobj[wWeek]||
  $('week').innerHTML=`<div class="wl"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2>Ma semaine<small>du ${fDate(m)} au ${fDate(addD(m,6))}</small></h2><div class="wnav"><button data-w="nav:-1" aria-label="Semaine précédente"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-w="nav:1" aria-label="Semaine suivante"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
  <div><div class="lbl">Jours de sport</div><div class="sd">${[...'LMMJVSD'].map((l,i)=>`<button data-w="sd:${i}" class="${S.seanceDays.includes(i)?'on':''}" aria-label="Sport le ${['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][i]}">${l}</button>`).join('')}</div></div>
  <div><div class="lbl">Objectifs de la semaine</div>${W7.length?W7.map(o=>`<div class="wo"><span class="dot" style="background:var(${catOf(o.c).v})"></span><span class="l">${esc(o.t)}</span><span class="mg">${(o.days||[]).length}/${o.goal}</span><button class="x" data-w="wdel:${o.id}" aria-label="Supprimer">${XI}</button></div>`).join(''):'<p class="empty">Aucun pour l’instant.</p>'}</div>
- <div class="btns" style="flex-direction:column"><button data-w="new">+ Objectif</button>${!ks.some(k=>(S.obj[k]||[]).length)&&!W7.length?'<button data-w="copy">Reprendre la semaine d’avant</button>':''}<button class="p" data-w="ready">${S.planned[wWeek]?'Semaine prête ✓':'Valider ma semaine'}</button></div></div>
+ <div class="btns" style="flex-direction:column"><button data-w="new">+ Objectif</button>${!ks.some(k=>(S.obj[k]||[]).length)&&!W7.length?'<button data-w="copy">Reprendre la semaine d’avant</button>':''}<button class="p" data-w="ready">${S.planned[wWeek]?'Semaine prête':'Valider ma semaine'}</button></div></div>
  <div class="cols">${ks.map(k=>{const d=parse(k),L=items(k),p=prog(k),q=p.n?p.d/p.n:0,past=k<td;
   return`<div class="col${k===td?' td':''}${past?' past':''}"><div class="ch"><div><small>${fDate(d,{weekday:'long'})}</small><b>${d.getDate()}</b></div>${k===td?'<span class="now">Aujourd’hui</span>':past&&p.n?`<span class="mg" style="color:${pcol(q)}">${Math.round(q*100)} %</span>`:L.length?`<span class="cnt">${L.length}</span>`:''}</div>
   <div class="cb">${L.length?L.map(i=>pill(k,i)).join(''):'<p class="free">Journée libre</p>'}</div><button class="cadd" data-w="add:${k}" aria-label="Ajouter un objectif le ${fDate(d,{weekday:'long'})}">+</button></div>`}).join('')}</div>`}
