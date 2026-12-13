@@ -1,7 +1,7 @@
 /* AUBE 3 — Objectifs (jour / semaine), Sport et poids, Coffre, Ma semaine. Thème Ivoire le jour, Graphite la nuit. */
 {
 'use strict';
-const VERSION='3.3.1',KEY='aube.v1';
+const VERSION='3.3.2',KEY='aube.v1';
 
 /* ================= données ================= */
 const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail',colors:{},pomo:{w:25,b:15},flown:{d:'',c:[]}});
@@ -362,7 +362,7 @@ function refresh(){applyColors();mapState();checkFly();topBar();cal();if(cur)ren
 W.onArrive=()=>{};W.onMove=()=>{};
 W.onTap=k=>{closeWeek(true);addOpen=false;open(MAPTAB[k]||'obj')};
 W.onEmpty=()=>{if(SH)return;if(wWeek){closeWeek();return}if(cur){addOpen=false;closePanel()}};
-W.onLight=(bottom)=>{document.documentElement.style.background=bottom;document.body.style.background=bottom;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bottom;
+W.onLight=(bottom,top)=>{const bg=`linear-gradient(${top||bottom} 0 50%,${bottom} 50% 100%)`;document.documentElement.style.background=bg;document.body.style.background=bg;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=top||bottom;
  const th=(W.light&&W.light.dk>.45)?'A':'B';if(document.body.dataset.th!==th)document.body.dataset.th=th};
 W.init($('c'));applyColors();mapState();checkFly(true);topBar();cal();open('obj');
 function orient(){const pwa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;document.body.classList.toggle('pwa-p',pwa&&innerHeight>innerWidth)}orient();

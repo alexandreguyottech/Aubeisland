@@ -97,8 +97,9 @@ function drawSky(){const hz=OY+95;
  const range=(base,amp,c,sd)=>{seed=sd;ctx.beginPath();ctx.moveTo(0,hz);let x=0;while(x<Wl+30){ctx.lineTo(x,base-amp*(.3+rnd()*.7));x+=18+rnd()*26}ctx.lineTo(Wl,hz);ctx.closePath();ctx.fillStyle=c;ctx.fill()};
  range(hz,16,rgb(mixA(hex(L.hor),hex('#2a3140'),.55)),5);range(hz,8,rgb(mixA(hex(L.hor),hex('#1f252f'),.7)),9);
  /* mer */
- g=ctx.createLinearGradient(0,hz,0,Hl);g.addColorStop(0,rgb(mixA(hex(L.sea),hex(L.hor),.25)));g.addColorStop(.25,L.sea);g.addColorStop(1,rgb(hex(L.sea).map(v=>v*.62)));ctx.fillStyle=g;ctx.fillRect(0,hz,Wl,Hl-hz);
- seed=3;for(let i=0;i<150;i++){const y=hz+3+rnd()*(Hl-hz),w=3+rnd()*14*(.4+(y-hz)/(Hl-hz));ctx.fillStyle=`rgba(255,255,255,${(.05+.1*rnd()).toFixed(2)})`;ctx.fillRect(rnd()*Wl,y,w,.7)}
+ const yb=Math.max(hz+40,Hl-BOT/S-60/S),pb=(yb-hz)/(Hl-hz);/* sous yb : couleur unie, identique au fond de la page */
+ g=ctx.createLinearGradient(0,hz,0,Hl);g.addColorStop(0,rgb(mixA(hex(L.sea),hex(L.hor),.25)));g.addColorStop(.25*pb,L.sea);g.addColorStop(pb,rgb(hex(L.sea).map(v=>v*.62)));g.addColorStop(1,rgb(hex(L.sea).map(v=>v*.62)));ctx.fillStyle=g;ctx.fillRect(0,hz,Wl,Hl-hz);
+ seed=3;for(let i=0;i<150;i++){const y=hz+3+rnd()*(yb-hz-12),w=3+rnd()*14*(.4+(y-hz)/(yb-hz));ctx.fillStyle=`rgba(255,255,255,${(.05+.1*rnd()).toFixed(2)})`;ctx.fillRect(rnd()*Wl,y,w,.7)}
  if(L.elev>-6&&st.rise&&st.set){const f=(now-st.rise)/(st.set-st.rise),sx=Wv*(.08+.84*Math.min(1,Math.max(0,f)));
   for(let i=0;i<26;i++){const y=hz+2+i*4.5,w=(26-i*.6)*(.5+rnd());ctx.fillStyle=`rgba(255,200,140,${(.22*(1-i/26)*(1-L.dk)).toFixed(2)})`;ctx.fillRect(sx-w/2+(rnd()-.5)*8,y,w,1.2)}}}
 
@@ -440,7 +441,7 @@ function drawFly(t){if(!fly||fly.ph==='walk')return;const[rx,ry]=ARM();
 let view={s:1};
 function vpSize(){let vw=Math.max(innerWidth,document.documentElement.clientWidth),vh=Math.max(innerHeight,document.documentElement.clientHeight);
  const pwa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- if(pwa&&vw>vh){const sw=Math.max(screen.width,screen.height),shh=Math.min(screen.width,screen.height);if(Math.abs(sw-vw)<40)vh=Math.max(vh,shh)}
+ if(pwa&&vw>vh){const shh=Math.min(screen.width,screen.height);if(shh>vh&&shh-vh<80)vh=shh}
  return[vw,vh]}
 const BOT=90;/* marge sous l'écran : jamais de bande vide en bas */
 function layout(){const[vw,vh]=vpSize(),dpr=Math.min(2,devicePixelRatio||1);

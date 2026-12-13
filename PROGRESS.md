@@ -110,3 +110,8 @@ Migration v1 → v2, ajout/cochage, demain non cochable, préparation de semaine
 - Vol : grande boucle autour de l'archipel (7 s), corps penché dans le sens du vol (tête en avant), bras qui bougent avec réacteurs dans les mains, réacteurs aux pieds suivent l'inclinaison.
 - Casque plus sobre : plus de halo sur toute l'armure, seuls les deux yeux brillent ; filets argent moins lumineux.
 - Son de réacteur (WebAudio, bruit filtré : grondement + sifflement) qui monte au décollage, tient pendant le vol, baisse à l'atterrissage ; coupé si la voix est désactivée dans Réglages. Cache SW aube-3.3.1.
+
+## v3.3.2
+- Bas de l'écran : la mer se fond vers une couleur unie avant le bas (sans vaguelettes), identique au fond de la page → plus de bande différente sous la carte, même si l'iPad n'étend pas la page jusqu'en bas.
+- Haut : la barre d'état (theme-color) prend la couleur du haut du ciel au lieu de celle de la mer ; fond de page = ciel en haut, mer en bas.
+- Hauteur de l'écran en mode app installée calculée sans condition de largeur. Cache SW aube-3.3.2.
