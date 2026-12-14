@@ -1,7 +1,7 @@
 /* AUBE 3 — Objectifs (jour / semaine), Sport et poids, Coffre, Ma semaine. Thème Ivoire le jour, Graphite la nuit. */
 {
 'use strict';
-const VERSION='3.6.0',KEY='aube.v1';
+const VERSION='3.6.1',KEY='aube.v1';
 
 /* ================= données ================= */
 const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail',colors:{},pomo:{w:25,b:15},flown:{d:'',c:[]},notes:{}});
@@ -103,7 +103,7 @@ function nextAction(){const now=new Date(),h=now.getHours(),k=dk(),t=peek(k),L=a
  return{t:'Journée bouclée. Bravo.',go:'obj'}}
 
 /* ================= haut ================= */
-let nDraft='',nEdit=null,nDel=null,nOpen=null,cm=null;
+let nDraft='',nEdit=null,nDel=null,nOpen=null,nUndo=null,cm=null;
 const cmk=()=>cm||mk();
 const notesOf=k=>(S.notes&&S.notes[k])||[];
 let NA=null,sel=dk(),wk=dk(monday()),cur=null,mode='jour',addOpen=false,ty='dep',wWeek=null,wSet=false;
@@ -143,8 +143,8 @@ const noteHTML=n=>n.h?cleanNote(n.h).h:esc(n.t).replace(/\n/g,'<br>');
 const noteTitle=n=>(n.t||'').split('\n').find(l=>l.trim())||'Note';
 function notesBlock(k){const N=notesOf(k),hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
  return`<div class="grp notes"><h4><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M5 4h10l4 4v12H5z M15 4v4h4 M8 12h8 M8 16h5"/></svg>Notes${N.length?`<em>${N.length}</em>`:''}</h4>
- ${N.map(n=>{const o=nOpen===n.id;return`<div class="nt${o?' op':''}${nEdit===n.id?' ed':''}"><button class="nh" data-a="nopen:${n.id}"><b>${esc(noteTitle(n))}</b><small>${hm(n.ts)}</small><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-  ${o?`<div class="nbody">${noteHTML(n)}</div><div class="nm"><small>${n.up?'Modifiée à '+hm(n.up):''}</small><span><button class="nk" data-a="nedit:${n.id}">Modifier</button><button class="nk nx${nDel===n.id?' sure':''}" data-a="ndel:${n.id}">${nDel===n.id?'Supprimer ?':'Supprimer'}</button></span></div>`:''}</div>`}).join('')}
+ ${N.map(n=>`<div class="nt${nEdit===n.id?' ed':''}"><div class="nbody" data-a="nedit:${n.id}">${noteHTML(n)}</div><div class="nm"><small>${hm(n.ts)}${n.up?' · modifiée':''}</small><button class="nk nx" data-a="ndel:${n.id}" aria-label="Supprimer la note"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button></div></div>`).join('')}
+ ${nUndo&&nUndo.k===k?'<div class="nundo"><span>Note supprimée</span><button data-a="nundo">Annuler</button></div>':''}
  <div class="nadd">${nEdit?'<div class="lbl">Modifier la note</div>':''}<div class="ntb"><button data-fmt="bold" aria-label="Gras"><b>G</b></button><button data-fmt="italic" aria-label="Italique"><i>I</i></button><button data-fmt="underline" aria-label="Souligné"><u>S</u></button></div>
  <div class="ned${cleanNote(nDraft).t?'':' emp'}" id="nt" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Ex. Candidature chez … : poste, lien, contact">${cleanNote(nDraft).h}</div>
  <div class="nb">${nEdit?'<button data-a="ncancel">Annuler</button>':''}<button class="p" data-a="nsave">${nEdit?'Enregistrer la modification':'Enregistrer la note'}</button></div></div></div>`}
@@ -272,8 +272,9 @@ $('pb').addEventListener('click',e=>{const tp=e.target.closest('[data-tip]');if(
   case'ncancel':nEdit=null;nDraft='';break;
   case'nopen':nOpen=nOpen===x?null:x;nDel=null;break;
   case'nedit':{const n=notesOf(sel).find(q=>q.id===x);if(!n)return;nEdit=x;nDraft=noteHTML(n);nDel=null;render();setTimeout(()=>{const t=$('nt');if(t){t.focus();const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r);t.scrollIntoView({block:'center',behavior:'smooth'})}},60);return}
-  case'ndel':if(nDel!==x){nDel=x;render();setTimeout(()=>{if(nDel===x){nDel=null;render()}},3000);return}
-   S.notes[sel]=notesOf(sel).filter(q=>q.id!==x);if(!S.notes[sel].length)delete S.notes[sel];if(nEdit===x){nEdit=null;nDraft=''}nDel=null;nOpen=null;toast('Note supprimée');break;
+  case'ndel':{const L=notesOf(sel),ix=L.findIndex(q=>q.id===x);if(ix<0)return;const n=L[ix];S.notes[sel]=L.filter(q=>q.id!==x);if(!S.notes[sel].length)delete S.notes[sel];
+   if(nEdit===x){nEdit=null;nDraft=''}nUndo={k:sel,n,ix};const u=nUndo;setTimeout(()=>{if(nUndo===u){nUndo=null;if(cur==='obj')render()}},6000);break}
+  case'nundo':{if(!nUndo)return;const{k,n,ix}=nUndo;S.notes[k]=S.notes[k]||[];S.notes[k].splice(Math.min(ix,S.notes[k].length),0,n);nUndo=null;toast('Note rétablie');break}
   case'del':delItem(sel,x+(y?':'+y:''));break;
   case'mode':mode=x;break;
   case'new':openSheet({day:sel});return;

@@ -133,3 +133,7 @@ Migration v1 → v2, ajout/cochage, demain non cochable, préparation de semaine
 - Notes en texte enrichi : éditeur (contenteditable) avec boutons G / I / S (gras, italique, souligné, execCommand sans perdre la sélection). HTML nettoyé à l'enregistrement (cleanNote : b, i, u, div, br seulement ; aucune balise ni attribut dangereux). Note = {id, t (texte brut), h (HTML), ts, up}. Anciennes notes en texte simple toujours lues.
 - Notes enregistrées = cartes arrondies repliées avec la 1re ligne en titre et l'heure ; toucher = ouvrir (texte complet + Modifier / Supprimer en 2 temps).
 - Coffre mois par mois (déjà rangé par mois, donc il repart à 0 le 1er) : flèche ‹ pour voir les mois passés (gardés en mémoire), carte « Fin <mois précédent> : restant », bouton « Reprendre les revenus et charges du mois dernier » quand le mois est vide. Cache SW aube-3.6.0.
+
+## v3.6.1
+- Notes sans titre : chaque carte arrondie montre directement la note complète (mise en forme), l'heure et une corbeille. Toucher le texte = modifier.
+- Suppression en un seul toucher sur la corbeille, avec « Note supprimée · Annuler » pendant 6 s (l'ancienne confirmation en 2 temps ne marchait pas bien sur l'iPad, clavier ouvert). Cache SW aube-3.6.1.
