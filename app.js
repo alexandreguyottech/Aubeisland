@@ -1,13 +1,13 @@
 /* AUBE 3 — Objectifs (jour / semaine), Sport et poids, Coffre, Ma semaine. Thème Ivoire le jour, Graphite la nuit. */
 {
 'use strict';
-const VERSION='3.4.0',KEY='aube.v1';
+const VERSION='3.5.0',KEY='aube.v1';
 
 /* ================= données ================= */
-const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail',colors:{},pomo:{w:25,b:15},flown:{d:'',c:[]}});
+const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail',colors:{},pomo:{w:25,b:15},flown:{d:'',c:[]},notes:{}});
 function migrate(d){if(!d||typeof d!=='object')return DEF();const n=Object.assign(DEF(),d);n.v=3;
  n.obj=d.obj||{};n.wobj=d.wobj||{};n.seanceDays=Array.isArray(d.seanceDays)?d.seanceDays:[0,2,4];n.planned=d.planned||{};
- n.poidsObj=Object.assign({kg:null,date:''},d.poidsObj||{});n.colors=(d.colors&&typeof d.colors==='object')?d.colors:{};n.flown=(d.flown&&Array.isArray(d.flown.c))?d.flown:{d:'',c:[]};
+ n.poidsObj=Object.assign({kg:null,date:''},d.poidsObj||{});n.colors=(d.colors&&typeof d.colors==='object')?d.colors:{};n.flown=(d.flown&&Array.isArray(d.flown.c))?d.flown:{d:'',c:[]};n.notes=(d.notes&&typeof d.notes==='object')?d.notes:{};
  for(const k in n.obj)n.obj[k]=(n.obj[k]||[]).map(o=>Object.assign({},o,{c:o.c==='sport'?'corps':o.c||'travail'}));
  for(const k in n.money){const m=n.money[k]||{};let it=(m.items||[]).map(i=>({id:i.id||uid(),t:i.t==='rev'?'rev':'dep',l:i.l||'',a:+i.a||0}));
   if(!it.length&&(m.rev!=null||m.ch!=null)){if(m.rev)it.push({id:uid(),t:'rev',l:'Revenus',a:m.rev});if(m.ch)it.push({id:uid(),t:'dep',l:'Charges',a:m.ch})}
@@ -103,6 +103,8 @@ function nextAction(){const now=new Date(),h=now.getHours(),k=dk(),t=peek(k),L=a
  return{t:'Journée bouclée. Bravo.',go:'obj'}}
 
 /* ================= haut ================= */
+let nDraft='',nEdit=null,nDel=null;
+const notesOf=k=>(S.notes&&S.notes[k])||[];
 let NA=null,sel=dk(),wk=dk(monday()),cur=null,mode='jour',addOpen=false,ty='dep',wWeek=null,wSet=false;
 const DAYV=['obj','sport'];
 function topBar(){const now=new Date(),st=W.sunTimes(now);
@@ -111,15 +113,27 @@ function topBar(){const now=new Date(),st=W.sunTimes(now);
 function cal(){const td=dk();
  $('cal').innerHTML=`<button class="ar" data-w="-1" aria-label="Semaine précédente"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>`+
  weekOf(parse(wk)).map(k=>{const d=parse(k),p=prog(k),q=p.n?p.d/p.n:0,c=[k===td?'today':'',k===sel&&DAYV.includes(cur)&&!wWeek?'sel':'',k>td?'fut':''].join(' ');
-  return`<button class="day ${c}" data-k="${k}" aria-label="${fDate(d,{weekday:'long',day:'numeric',month:'long'})}"><small>${fDate(d,{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b><i style="--p:${Math.round(q*100)}%;--c:${pcol(q)}"></i></button>`}).join('')+
+  return`<button class="day ${c}" data-k="${k}" aria-label="${fDate(d,{weekday:'long',day:'numeric',month:'long'})}"><small>${fDate(d,{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b><i style="--p:${Math.round(q*100)}%;--c:${pcol(q)}"></i>${notesOf(k).length?'<u class="nd"></u>':''}</button>`}).join('')+
  `<button class="ar" data-w="1" aria-label="Semaine suivante"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`+
  ((wk!==dk(monday())||(sel!==td&&DAYV.includes(cur)))?`<button class="tdy" data-t="1">Aujourd’hui</button>`:'')}
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.w){wk=dk(addD(parse(wk),7*+b.dataset.w));cal();return}
  if(b.dataset.t){sel=dk();wk=dk(monday());if(cur&&DAYV.includes(cur))render();cal();return}
- sel=b.dataset.k;closeWeek(true);open(DAYV.includes(cur)?cur:'obj')});
+ if(sel!==b.dataset.k){nDraft='';nEdit=null;nDel=null}sel=b.dataset.k;closeWeek(true);open(DAYV.includes(cur)?cur:'obj')});
 $('bWeek').onclick=()=>wWeek?closeWeek():openWeek();
 $('gear').onclick=()=>{closeWeek(true);cur==='reglages'?closePanel():open('reglages')};
+
+/* ================= notes du jour ================= */
+function notesBlock(k){const N=notesOf(k),hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+ return`<div class="grp notes"><h4><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M5 4h10l4 4v12H5z M15 4v4h4 M8 12h8 M8 16h5"/></svg>Notes${N.length?`<em>${N.length}</em>`:''}</h4>
+ ${N.map(n=>`<div class="nt${nEdit===n.id?' ed':''}" data-a="nedit:${n.id}"><p>${esc(n.t).replace(/\n/g,'<br>')}</p><div class="nm"><small>${hm(n.ts)}${n.up?' · modifiée':''}</small><button class="nx${nDel===n.id?' sure':''}" data-a="ndel:${n.id}">${nDel===n.id?'Supprimer ?':XI}</button></div></div>`).join('')}
+ <div class="nadd"><textarea id="nt" rows="2" placeholder="Ex. Candidature chez … : poste, lien, contact">${esc(nDraft)}</textarea>
+ <div class="nb">${nEdit?'<button data-a="ncancel">Annuler</button>':''}<button class="p" data-a="nsave">${nEdit?'Enregistrer la modification':'Enregistrer la note'}</button></div></div></div>`}
+function noteSave(k){const t=nDraft.trim();if(!t){toast('Écris ta note d’abord');return false}
+ S.notes[k]=S.notes[k]||[];
+ if(nEdit){const n=S.notes[k].find(x=>x.id===nEdit);if(n){n.t=t;n.up=Date.now()}toast('Note modifiée')}
+ else{S.notes[k].push({id:uid(),t,ts:Date.now()});toast('Note enregistrée')}
+ nDraft='';nEdit=null;return true}
 
 /* ================= panneau ================= */
 const TABS=[['obj','Objectifs'],['sport','Sport'],['coffre','Coffre']];
@@ -157,6 +171,7 @@ obj(){const k=sel,d=parse(k),w=when(k),L=all(k),p=prog(k),q=p.n?p.d/p.n:0,can=ca
  return[h,`<div class="seg"><button class="on" data-a="mode:jour">Jour</button><button data-a="mode:sem">Semaine</button></div>
  <div class="sum" data-h="sum"></div>
  ${grp||`<p class="empty">${k>=dk()?'Rien de prévu. Touche « + Objectif » ou prépare ta semaine.':'Aucun objectif ce jour-là.'}</p>`}
+ ${notesBlock(k)}
  ${can?`<div class="soir"><span>${k===dk()?'Ce soir':'Ce jour-là'}</span><label>Pas<input data-f="pas" inputmode="numeric" value="${t.pas??''}" placeholder="—"></label><label>Calories<input data-f="mange" inputmode="numeric" value="${t.mange??''}" placeholder="—"></label>${seancePlanned(k)?'':`<div class="se">Séance<button class="ck${t.seance?' on':''}" data-a="tog:seance" aria-label="Séance faite">${CHK}</button></div>`}</div>`:''}`]},
 sport(){const k=sel,t=peek(k),can=canCheck(k),o=S.poidsObj,w=when(k);
  return[`<h2>Sport<small>${w||cap(fDate(parse(k),{weekday:'long',day:'numeric',month:'long'}))}${seancePlanned(k)?' · séance prévue':''}</small></h2>`,
@@ -212,7 +227,7 @@ const H={
 function outputs(){$('pb').querySelectorAll('[data-h]').forEach(e=>e.innerHTML=H[e.dataset.h]())}
 
 /* saisie dans le panneau */
-$('pb').addEventListener('input',e=>{const el=e.target;
+$('pb').addEventListener('input',e=>{const el=e.target;if(el.id==='nt'){nDraft=el.value;return}
  if(el.dataset.m){const o=(S.obj[sel]||[]).find(o=>o.id===el.dataset.m);if(!o)return;const v=num(el.value)||0;if(isPas(o))day(sel).pas=v;else o.val=v;o.done=v>=o.goal;save();
   const it=items(sel).find(i=>i.id===o.id),r=el.closest('.ob'),b=r.querySelector('.mb i');r.classList.toggle('dn',it.done);r.querySelector('.ck').classList.toggle('on',it.done);b.style.width=it.pct*100+'%';b.style.background=pcol(it.pct);
   const pf=$('pb').querySelector('[data-f=pas]');if(pf&&isPas(o))pf.value=v||'';after();return}
@@ -229,6 +244,11 @@ $('pb').addEventListener('click',e=>{const tp=e.target.closest('[data-tip]');if(
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,x,...r]=b.dataset.a.split(':'),y=r.join(':');
  switch(a){
   case'tog':toggle(sel,x+(y?':'+y:''));return;
+  case'nsave':if(!noteSave(sel))return;break;
+  case'ncancel':nEdit=null;nDraft='';break;
+  case'nedit':{if(e.target.closest('.nx'))return;const n=notesOf(sel).find(q=>q.id===x);if(!n)return;nEdit=x;nDraft=n.t;nDel=null;render();setTimeout(()=>{const t=$('nt');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}},60);return}
+  case'ndel':if(nDel!==x){nDel=x;render();setTimeout(()=>{if(nDel===x){nDel=null;render()}},3000);return}
+   S.notes[sel]=notesOf(sel).filter(q=>q.id!==x);if(!S.notes[sel].length)delete S.notes[sel];if(nEdit===x){nEdit=null;nDraft=''}nDel=null;toast('Note supprimée');break;
   case'del':delItem(sel,x+(y?':'+y:''));break;
   case'mode':mode=x;break;
   case'new':openSheet({day:sel});return;
@@ -311,8 +331,9 @@ function drawWeek(){const m=parse(wWeek),ks=weekOf(m),td=dk(),W7=S.wobj[wWeek]||
  ${wSet?`<div class="wset"><div class="lbl">Couleurs des catégories</div>${Object.entries(CATS).map(([c,v])=>`<div class="cr"><b>${v.n}</b><div class="sw">${PAL.map((p,n)=>`<button data-w="col:${c}:${n}" class="${colOf(c)===p?'on':''}" style="background:${p}" aria-label="${v.n} : ${PALN[n]}"></button>`).join('')}</div></div>`).join('')}</div>`:''}</div>
  <div class="cols">${ks.map(k=>{const d=parse(k),L=items(k),p=prog(k),q=p.n?p.d/p.n:0,past=k<td;
   return`<div class="col${k===td?' td':''}${past?' past':''}"><div class="ch"><div><small>${fDate(d,{weekday:'long'})}</small><b>${d.getDate()}</b></div>${k===td?'<span class="now">Aujourd’hui</span>':past&&p.n?`<span class="mg" style="color:${pcol(q)}">${Math.round(q*100)} %</span>`:L.length?`<span class="cnt">${L.length}</span>`:''}</div>
-  <div class="cb">${L.length?L.map(i=>pill(k,i)).join(''):'<p class="free">Journée libre</p>'}</div><button class="cadd" data-w="add:${k}" aria-label="Ajouter un objectif le ${fDate(d,{weekday:'long'})}">+</button></div>`}).join('')}</div>`}
+  <div class="cb">${L.length?L.map(i=>pill(k,i)).join(''):notesOf(k).length?'':'<p class="free">Journée libre</p>'}${notesOf(k).map(n=>`<button class="wn" data-w="note:${k}">${esc(n.t.split('\n')[0])}</button>`).join('')}</div><button class="cadd" data-w="add:${k}" aria-label="Ajouter un objectif le ${fDate(d,{weekday:'long'})}">+</button></div>`}).join('')}</div>`}
 $('week').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const[a,x,y]=b.dataset.w.split(':');
+ if(a==='note'){closeWeek(true);sel=x;mode='jour';nDraft='';nEdit=null;wk=dk(monday(parse(x)));open('obj');return}
  switch(a){
   case'nav':wWeek=dk(addD(parse(wWeek),7*+x));break;
   case'sd':{const i=+x;S.seanceDays=S.seanceDays.includes(i)?S.seanceDays.filter(d=>d!==i):[...S.seanceDays,i].sort();break}

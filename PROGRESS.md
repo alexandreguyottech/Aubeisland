@@ -124,3 +124,7 @@ Migration v1 → v2, ajout/cochage, demain non cochable, préparation de semaine
 ## v3.4.0 (14 déc. 2026)
 - Voix JARVIS (découpées du fichier JARVIS (2).mp3) : voix-pomo-start (« Session de travail lancée, Monsieur ») au lancement d'une session ; voix-pomo-fin puis voix-pomo-pause (« Session de travail terminée, Monsieur » → « Monsieur, il est l'heure de faire une pause ») à la fin du travail ; voix-pomo-pause aussi si on lance une pause soi-même ; voix-armure (« Armure activée, allons faire un tour… ») quand l'avatar part vers l'armure.
 - Un seul lecteur audio débloqué au premier toucher (l'iPad bloque sinon les voix déclenchées par un minuteur). Les 4 phrases ajoutées dans Réglages > Écouter les phrases. Cache SW aube-3.4.0 (20 fichiers).
+
+## v3.5.0 (14 déc. 2026)
+- Notes du jour (S.notes[jour] = [{id,t,ts,up}]) : bloc « Notes » dans Objectifs > Jour, sous les objectifs ; zone de texte multi-lignes + « Enregistrer la note » ; toucher une note = la modifier ; × puis « Supprimer ? » pour effacer (2 temps, annulé après 3 s). Brouillon conservé si on coche un objectif.
+- Petit point bleu sur les jours du calendrier qui ont des notes ; dans Ma semaine, 1re ligne de chaque note dans la colonne du jour (toucher = ouvre ce jour). Notes incluses dans la sauvegarde. Cache SW aube-3.5.0.
