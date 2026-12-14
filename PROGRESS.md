@@ -128,3 +128,8 @@ Migration v1 → v2, ajout/cochage, demain non cochable, préparation de semaine
 ## v3.5.0 (14 déc. 2026)
 - Notes du jour (S.notes[jour] = [{id,t,ts,up}]) : bloc « Notes » dans Objectifs > Jour, sous les objectifs ; zone de texte multi-lignes + « Enregistrer la note » ; toucher une note = la modifier ; × puis « Supprimer ? » pour effacer (2 temps, annulé après 3 s). Brouillon conservé si on coche un objectif.
 - Petit point bleu sur les jours du calendrier qui ont des notes ; dans Ma semaine, 1re ligne de chaque note dans la colonne du jour (toucher = ouvre ce jour). Notes incluses dans la sauvegarde. Cache SW aube-3.5.0.
+
+## v3.6.0 (14 déc. 2026)
+- Notes en texte enrichi : éditeur (contenteditable) avec boutons G / I / S (gras, italique, souligné, execCommand sans perdre la sélection). HTML nettoyé à l'enregistrement (cleanNote : b, i, u, div, br seulement ; aucune balise ni attribut dangereux). Note = {id, t (texte brut), h (HTML), ts, up}. Anciennes notes en texte simple toujours lues.
+- Notes enregistrées = cartes arrondies repliées avec la 1re ligne en titre et l'heure ; toucher = ouvrir (texte complet + Modifier / Supprimer en 2 temps).
+- Coffre mois par mois (déjà rangé par mois, donc il repart à 0 le 1er) : flèche ‹ pour voir les mois passés (gardés en mémoire), carte « Fin <mois précédent> : restant », bouton « Reprendre les revenus et charges du mois dernier » quand le mois est vide. Cache SW aube-3.6.0.
