@@ -115,3 +115,12 @@ Migration v1 → v2, ajout/cochage, demain non cochable, préparation de semaine
 - Bas de l'écran : la mer se fond vers une couleur unie avant le bas (sans vaguelettes), identique au fond de la page → plus de bande différente sous la carte, même si l'iPad n'étend pas la page jusqu'en bas.
 - Haut : la barre d'état (theme-color) prend la couleur du haut du ciel au lieu de celle de la mer ; fond de page = ciel en haut, mer en bas.
 - Hauteur de l'écran en mode app installée calculée sans condition de largeur. Cache SW aube-3.3.2.
+
+## v3.3.3
+- iPadOS assombrit le haut de l'écran sous la barre d'état : la rangée du haut descend de 16 px (top : safe-area + 26 px), pastille Pomodoro réduite suivie.
+- Fond de page et theme-color reviennent à une couleur unie (bas de la mer) : avec un dégradé, l'iPad mettait une bande noire en bas. Cache SW aube-3.3.3.
+- (3.3.4) Changement de jour vérifié aussi au retour de l'app au premier plan (visibilitychange, pageshow, focus) : le calendrier passe tout seul à la nouvelle semaine le matin. Cache SW aube-3.3.4.
+
+## v3.4.0 (14 déc. 2026)
+- Voix JARVIS (découpées du fichier JARVIS (2).mp3) : voix-pomo-start (« Session de travail lancée, Monsieur ») au lancement d'une session ; voix-pomo-fin puis voix-pomo-pause (« Session de travail terminée, Monsieur » → « Monsieur, il est l'heure de faire une pause ») à la fin du travail ; voix-pomo-pause aussi si on lance une pause soi-même ; voix-armure (« Armure activée, allons faire un tour… ») quand l'avatar part vers l'armure.
+- Un seul lecteur audio débloqué au premier toucher (l'iPad bloque sinon les voix déclenchées par un minuteur). Les 4 phrases ajoutées dans Réglages > Écouter les phrases. Cache SW aube-3.4.0 (20 fichiers).

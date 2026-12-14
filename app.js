@@ -1,7 +1,7 @@
 /* AUBE 3 — Objectifs (jour / semaine), Sport et poids, Coffre, Ma semaine. Thème Ivoire le jour, Graphite la nuit. */
 {
 'use strict';
-const VERSION='3.3.2',KEY='aube.v1';
+const VERSION='3.4.0',KEY='aube.v1';
 
 /* ================= données ================= */
 const DEF=()=>({v:3,days:{},obj:{},wobj:{},seanceDays:[0,2,4],planned:{},poidsObj:{kg:null,date:''},money:{},son:true,saidObj:'',cat:'travail',colors:{},pomo:{w:25,b:15},flown:{d:'',c:[]}});
@@ -173,7 +173,7 @@ coffre(){const m=mPeek(),L=[...m.items].reverse();
  <div>${L.length?L.map(i=>`<div class="ob"><span class="l">${esc(i.l||(i.t==='rev'?'Revenu':'Dépense'))}</span><b class="${i.t==='rev'?'pos':''}" style="font-weight:600;font-size:14.5px">${i.t==='rev'?'+':'−'}${fE(i.a)}</b><button class="x" data-a="idel:${i.id}" aria-label="Supprimer">${XI}</button></div>`).join(''):'<p class="empty">Ajoute tes revenus et tes dépenses du mois : le restant se calcule tout seul.</p>'}</div>`]},
 reglages(){return[`<h2>Réglages<small>Voix et sauvegarde</small></h2>`,
  `<div class="grp"><h4>Voix d’accueil</h4><div class="seg"><button data-a="son:1" class="${S.son!==false?'on':''}">Activée</button><button data-a="son:0" class="${S.son===false?'on':''}">Coupée</button></div>
-  <details class="dd"><summary>Écouter les phrases<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>${[...VOIX.jour,...VOIX.soir,VOIX.obj].map(([f,l])=>`<div class="ob"><span class="l" style="font-size:13.5px">${esc(l)}</span><button class="pill" data-a="play:${f}">Écouter</button></div>`).join('')}</details></div>
+  <details class="dd"><summary>Écouter les phrases<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>${[...VOIX.jour,...VOIX.soir,VOIX.obj,VOIX.pomo.start,VOIX.pomo.fin,VOIX.pomo.pause,VOIX.armure].map(([f,l])=>`<div class="ob"><span class="l" style="font-size:13.5px">${esc(l)}</span><button class="pill" data-a="play:${f}">Écouter</button></div>`).join('')}</details></div>
  <div class="grp"><h4>Sauvegarde</h4><p class="note">Tes données restent sur cet iPad. Exporte une sauvegarde chaque dimanche et garde-la dans Fichiers.</p>
   <div class="btns" style="margin-top:10px"><button data-a="export">Exporter</button><button data-a="import">Importer</button></div><div class="btns" style="margin-top:8px"><button data-a="copyData">Copier la sauvegarde</button></div><div id="imp"></div></div>
  <p class="note" style="text-align:center">Aube ${VERSION} · hors ligne</p>`]}};
@@ -330,11 +330,14 @@ $('week').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!
 /* ================= voix ================= */
 const VOIX={jour:[['voix-bonjour-1.mp3','Bonjour Monsieur, bienvenue chez vous'],['voix-bonjour-2.mp3','Bonjour Monsieur Guyot'],['voix-bonjour-3.mp3','Bonjour Monsieur']],
  soir:[['voix-bonsoir-1.mp3','Bonsoir Monsieur'],['voix-bonsoir-2.mp3','Bonsoir Monsieur Guyot'],['voix-bonsoir-3.mp3','Bonsoir Monsieur, j’espère que la journée s’est bien passée']],
- obj:['voix-objectifs.mp3','Vos objectifs ont bien avancé aujourd’hui, Monsieur']};
+ obj:['voix-objectifs.mp3','Vos objectifs ont bien avancé aujourd’hui, Monsieur'],
+ pomo:{start:['voix-pomo-start.mp3','Session de travail lancée, Monsieur'],pause:['voix-pomo-pause.mp3','Monsieur, il est l’heure de faire une pause'],fin:['voix-pomo-fin.mp3','Session de travail terminée, Monsieur']},
+ armure:['voix-armure.mp3','Armure activée, allons faire un tour, nous l’avons bien mérité, Monsieur']};
 let player=null,armed=true,hiddenAt=0;
-function say(f,force){if(S.son===false&&!force)return;try{if(player)player.pause();player=new Audio(f);player.play().catch(()=>{})}catch(e){}}
+function say(f,force,then){if(S.son===false&&!force)return;try{player=player||new Audio();player.pause();player.onended=then?()=>{player.onended=null;then()}:null;player.src=f;player.currentTime=0;player.play().catch(()=>{})}catch(e){}}
+function sayList(L){if(!L.length)return;say(L[0],false,L.length>1?()=>sayList(L.slice(1)):null)}
 document.addEventListener('pointerdown',()=>{if(!armed)return;armed=false;const h=new Date().getHours(),L=(h>=18||h<4)?VOIX.soir:VOIX.jour;say(L[Math.floor(Math.random()*L.length)][0])},true);
-function checkObjVoice(){const k=dk();if(S.saidObj===k)return;if(all(k).filter(i=>i.done).length>=2){S.saidObj=k;save();setTimeout(()=>say(VOIX.obj[0]),armed?2200:250)}}
+function checkObjVoice(){const k=dk();if(S.saidObj===k||W.flying())return;if(all(k).filter(i=>i.done).length>=2){S.saidObj=k;save();setTimeout(()=>say(VOIX.obj[0]),armed?2200:250)}}
 
 /* ================= sauvegarde ================= */
 const fname=()=>`aube-sauvegarde-${dk()}.json`;
@@ -355,20 +358,24 @@ let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on'
 function checkFly(quiet){const k=dk(),L=all(k);if(S.flown.d!==k)S.flown={d:k,c:[]};
  const nw=Object.keys(CATS).filter(c=>{const l=L.filter(i=>i.c===c);return l.length&&l.every(i=>i.done)&&!S.flown.c.includes(c)});
  if(!nw.length)return;S.flown.c.push(...nw);save();if(quiet)return;nw.forEach(()=>W.fly());flyVoice();setTimeout(()=>toast(nw.map(c=>catOf(c).n).join(', ')+(nw.length>1?' : terminés':' : terminé')),2600)}
-function flyVoice(){/* ici : « Objectif atteint, Monsieur » (voix-objectif-atteint.mp3), à ajouter */}
+function flyVoice(){say(VOIX.armure[0])}/* dit pendant que l'avatar marche vers l'armure */
 W.sound=()=>S.son!==false;
 W.onFlyEnd=()=>{pDesk=false;pAvatar()};
 function refresh(){applyColors();mapState();checkFly();topBar();cal();if(cur)render();if(wWeek)drawWeek()}
 W.onArrive=()=>{};W.onMove=()=>{};
 W.onTap=k=>{closeWeek(true);addOpen=false;open(MAPTAB[k]||'obj')};
 W.onEmpty=()=>{if(SH)return;if(wWeek){closeWeek();return}if(cur){addOpen=false;closePanel()}};
-W.onLight=(bottom,top)=>{const bg=`linear-gradient(${top||bottom} 0 50%,${bottom} 50% 100%)`;document.documentElement.style.background=bg;document.body.style.background=bg;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=top||bottom;
+W.onLight=(bottom)=>{/* couleur unie = bas de la mer : l'iPad s'en sert pour la bande sous la page */document.documentElement.style.background=bottom;document.body.style.background=bottom;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bottom;
  const th=(W.light&&W.light.dk>.45)?'A':'B';if(document.body.dataset.th!==th)document.body.dataset.th=th};
 W.init($('c'));applyColors();mapState();checkFly(true);topBar();cal();open('obj');
 function orient(){const pwa=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;document.body.classList.toggle('pwa-p',pwa&&innerHeight>innerWidth)}orient();
 addEventListener('resize',()=>{orient();place()});[200,700,1600].forEach(t=>setTimeout(place,t));addEventListener('orientationchange',()=>setTimeout(place,350));
 let lastDay=dk();
-setInterval(()=>{const k=dk();if(k!==lastDay){if(sel===lastDay)sel=k;if(wk===dk(monday(parse(lastDay))))wk=dk(monday());lastDay=k;refresh()}else{mapState();topBar()}},15000);
+/* changement de jour : vérifié toutes les 15 s et dès que l'app revient au premier plan (l'iPad met l'app en pause la nuit) */
+function dayTick(){const k=dk();if(k!==lastDay){if(sel===lastDay)sel=k;if(wk===dk(monday(parse(lastDay))))wk=dk(monday());lastDay=k;refresh();cal()}else{mapState();topBar()}}
+setInterval(dayTick,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick()});
+window.addEventListener('pageshow',dayTick);window.addEventListener('focus',dayTick);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}if(Date.now()-hiddenAt>5*6e4)armed=true;W.relight();const k=dk();if(k!==lastDay){sel=k;wk=dk(monday());lastDay=k}refresh()});
 if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude|anthropic|claudeusercontent/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* ================= Pomodoro ================= */
@@ -383,7 +390,7 @@ const mmss=s=>pad(Math.floor(s/60))+':'+pad(s%60);
 const pCol=p=>PS.mode==='P'?'#6f9fd8':pcol(p);
 function chime(){if(S.son===false)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sine';o.frequency.value=660;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+1)}catch(e){}}
 /* fin de phase : la pause démarre seule ; après la pause, le travail attend ton Démarrer */
-function pEnd(){chime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+function pEnd(){if(PS.mode==='T')sayList([VOIX.pomo.fin[0],VOIX.pomo.pause[0]]);else chime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
  if(PS.mode==='T'){PS.mode='P';PS.run=true;PS.end=Date.now()+PO().b*60000;PS.left=PO().b*60;toast('Pause')}
  else{PS.mode='T';PS.run=false;PS.left=PO().w*60;PS.n=PS.n>=4?1:PS.n+1;toast('Travail')}
  pHook();pSaveS()}
@@ -407,9 +414,9 @@ $('mini').onclick=()=>pVis('win');
 $('pX').onclick=()=>{PS={mode:'T',run:false,end:0,left:PO().w*60,n:1,vis:'off'};pSetOpen=false;pSaveS();pDraw()};
 $('pReset').onclick=()=>{PS.run=false;PS.left=pFull();pSaveS();pDraw()};
 $('pGo').onclick=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
- if(PS.mode==='P'&&PS.run){PS.mode='T';PS.n=PS.n>=4?1:PS.n+1;PS.run=true;PS.end=Date.now()+PO().w*60000;PS.left=PO().w*60}
+ if(PS.mode==='P'&&PS.run){PS.mode='T';PS.n=PS.n>=4?1:PS.n+1;PS.run=true;PS.end=Date.now()+PO().w*60000;PS.left=PO().w*60;say(VOIX.pomo.start[0])}
  else if(PS.run){PS.left=pLeft();PS.run=false}
- else{const l=pLeft();PS.left=l;PS.run=true;PS.end=Date.now()+l*1000}
+ else{const l=pLeft(),fresh=l>=pFull()-1;PS.left=l;PS.run=true;PS.end=Date.now()+l*1000;if(fresh)say(PS.mode==='T'?VOIX.pomo.start[0]:VOIX.pomo.pause[0])}
  pSaveS();pDraw()};
 document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{PS.mode=b.dataset.pm;PS.run=false;PS.left=pFull();pSaveS();pDraw()});
 document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{pSetOpen=!pSetOpen;pDraw()});
